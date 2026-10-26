@@ -23,7 +23,7 @@ npx skills add koushikxd/skills --skill deep-research
 | [`deep-research`](skills/deep-research/SKILL.md) | Right-sized, web-backed research that ends in a design or implementation decision. Use when weighing options before building. |
 | [`create-design-md`](skills/create-design-md/SKILL.md) | Extract a project's real design tokens into a `DESIGN.md` spec so other agents can reproduce its UI exactly. |
 | [`debrief`](skills/debrief/SKILL.md) | Understand what just happened. Opens an HTML page explaining the session's work in plain English, with root causes, flow diagrams, and before/after. Invoke by hand with `/debrief`. |
-| [`babysit-pr`](skills/babysit-pr/SKILL.md) | Watch a pull request until its automated reviewers go quiet. Polls for new bot comments, verifies each claim against the code, fixes what deserves fixing, pushes, repeats. |
+| [`babysit-pr`](skills/babysit-pr/SKILL.md) | Babysit a pull request through CI and automated review until it is ready to merge. |
 | [`use-codex`](skills/use-codex/SKILL.md) | Spawn OpenAI Codex CLI agents from bash: invocation, parallel agents, session resume, and verification. Model and effort come from the user, effort defaulting to high. |
 | [`view-tweet`](skills/view-tweet/SKILL.md) | Read X/Twitter post links as context: exact text, full thread, metrics, quoted post, and media via the fxtwitter API, with the Grok CLI for mid-thread links and replies. |
 | [`use-browser`](skills/use-browser/SKILL.md) | Give agents a headless browser through agent-browser: verify UI changes, take screenshots, and use pages that need JavaScript or a login, with one shared login per repo. |
