@@ -27,6 +27,7 @@ npx skills add koushikxd/skills --skill deep-research
 | [`use-codex`](skills/use-codex/SKILL.md) | Spawn OpenAI Codex CLI agents from bash: invocation, parallel agents, session resume, and verification. Model and effort come from the user, effort defaulting to high. |
 | [`view-tweet`](skills/view-tweet/SKILL.md) | Read X/Twitter posts and research topics on X: exact text, full thread, replies, metrics, quoted post, and media via the fxtwitter API, with Grok CLI web search to find posts that fxtwitter then confirms. |
 | [`use-browser`](skills/use-browser/SKILL.md) | Give agents a headless browser through agent-browser: verify UI changes, take screenshots, and use pages that need JavaScript or a login, with one shared login per repo. |
+| [`commit`](skills/commit/SKILL.md) | Commit the working-tree changes as a stack of incremental, reviewable Conventional Commits, optionally pushing. Invoke by hand with `/commit`. |
 | [`create-verification-skill`](skills/create-verification-skill/SKILL.md) | Generate a project-local `verify-<app>` skill in `.agents/skills/` (symlinked into `.claude/skills/`) that launches the app, drives it like a user, and captures evidence. Invoke by hand with `/create-verification-skill`. |
 | [`maintain-verification-skill`](skills/maintain-verification-skill/SKILL.md) | Periodic pass that keeps a verification skill and its feature map honest: source readers per feature, one live run of every feature, at most one PR of proven fixes. Invoke by hand with `/maintain-verification-skill`. |
 
