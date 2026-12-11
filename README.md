@@ -30,6 +30,7 @@ npx skills add koushikxd/skills --skill deep-research
 | [`commit`](skills/commit/SKILL.md) | Commit the working-tree changes as a stack of incremental, reviewable Conventional Commits, optionally pushing. Invoke by hand with `/commit`. |
 | [`create-verification-skill`](skills/create-verification-skill/SKILL.md) | Generate a project-local `verify-<app>` skill in `.agents/skills/` (symlinked into `.claude/skills/`) that launches the app, drives it like a user, and captures evidence. Invoke by hand with `/create-verification-skill`. |
 | [`maintain-verification-skill`](skills/maintain-verification-skill/SKILL.md) | Periodic pass that keeps a verification skill and its feature map honest: source readers per feature, one live run of every feature, at most one PR of proven fixes. Invoke by hand with `/maintain-verification-skill`. |
+| [`handdrawn-svg`](skills/handdrawn-svg/SKILL.md) | Hand-drawn SVG illustrations and lettering with a crayon filter and sketchbook motion: strokes that draw themselves on, pieces that build up in a sweep, blooms, and line boil. Includes a framework-free example. |
 
 ## Adding more skills
 
