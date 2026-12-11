@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hand-drawn SVG example: a sentence that grows like a vine</title>
+<!-- Any handwriting font works; the flowers are placed from wherever its letters actually render. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ease-out: cubic-bezier(.22, 1, .36, 1);
+  }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #fff; font: 400 15px/1.5 system-ui, sans-serif; color: #737373; }
+  .card { display: grid; justify-items: center; gap: 36px; padding: 48px 24px; }
+  .headline { position: relative; }
+  /* The sentence itself is the crayon: green handwriting under the crayon filter. It stays real, selectable text. */
+  h1 { margin: 0; font: 700 56px/1.3 "Caveat", "Bradley Hand", cursive; color: #4F8A1E; text-align: center; filter: url(#crayon-text); }
+  button { font: inherit; color: #0a0a0a; background: none; border: 1px solid #e5e5e5; border-radius: 8px; padding: 4px 12px; cursor: pointer; }
+
+  /* The text grows in left to right behind a soft edge at --tip, moving with the vines' tips. */
+  @property --tip { syntax: "<length>"; inherits: false; initial-value: 0px; }
+  h1.growing { -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--tip) - 18px), transparent calc(var(--tip) + 18px));
+               mask-image: linear-gradient(90deg, #000 calc(var(--tip) - 18px), transparent calc(var(--tip) + 18px)); }
+
+  .vines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .draw { stroke-dasharray: 1 2; stroke-dashoffset: 1; }
+  .sprout { opacity: 0; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @keyframes bloom { 0% { opacity: 0; transform: scale(.1); } 55% { opacity: 1; transform: scale(1.03); } 100% { opacity: 1; transform: scale(1); } }
+</style>
+</head>
+<body>
+
+<!-- Animated text as the main moment: on first view the whole sentence grows in like a vine, left to right.
+     Two crayon vines run above and below each line, leaves open as the tips pass, and flowers bloom on the
+     vines and along the tops and bottoms of the letters. -->
+<div class="card">
+  <div class="headline">
+    <h1>Everything here is made to bloom.</h1>
+  </div>
+  <button type="button">Grow again</button>
+</div>
+
+<script>
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const jitter = (i, max) => { const v = 43758.5453 * Math.sin(12.9898 * i); return (v - Math.floor(v)) * max; };
+const r2 = v => Math.round(v * 100) / 100;
+
+function crayonFilter(id, { wobble = 3.5, grain = true, boil = true } = {}) {
+  const boilAnim = boil ? `<animate attributeName="seed" values="2;6;11" dur="1.1s" calcMode="discrete" repeatCount="indefinite"/>` : "";
+  const paint = grain
+    ? `<feTurbulence type="fractalNoise" baseFrequency="0.95 0.32" numOctaves="2" seed="13" result="tooth"/>
+       <feColorMatrix in="tooth" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3.2 2.2" result="toothA"/>
+       <feComposite in="wobbly" in2="toothA" operator="in" result="grainy"/>
+       <feComponentTransfer in="wobbly" result="under"><feFuncA type="linear" slope="0.72"/></feComponentTransfer>
+       <feMerge result="painted"><feMergeNode in="under"/><feMergeNode in="grainy"/></feMerge>`
+    : `<feMerge result="painted"><feMergeNode in="wobbly"/></feMerge>`;
+  return `<filter id="${id}" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="2" result="wob">${boilAnim}</feTurbulence>
+    <feDisplacementMap in="SourceGraphic" in2="wob" scale="${wobble}" xChannelSelector="R" yChannelSelector="G" result="wobbly"/>
+    ${paint}
+    <feTurbulence type="fractalNoise" baseFrequency="0.014" numOctaves="3" seed="5" result="mottle"/>
+    <feColorMatrix in="mottle" type="matrix" values="0.4 0 0 0 0.72  0.4 0 0 0 0.72  0.4 0 0 0 0.72  0 0 0 0 1" result="tone"/>
+    <feBlend in="painted" in2="tone" mode="multiply" result="toned"/>
+    <feComposite in="toned" in2="painted" operator="in"/>
+  </filter>`;
+}
+
+// Everything here is in CSS pixels, so wobble is in pixels.
+document.body.insertAdjacentHTML("beforeend", `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  ${crayonFilter("crayon-text", { wobble: 2.2, grain: true, boil: !reduced })}
+  ${crayonFilter("crayon-vine", { wobble: 1.8, grain: false, boil: !reduced })}
+  ${crayonFilter("crayon-leaf", { wobble: 1.4, grain: true, boil: !reduced })}
+</defs></svg>`);
+
+// ---- The art: one leaf and one flower, authored once and placed many times. ----
+
+// A leaf pointing along +x from its base at (0, 0), 1 unit long: a light half and a darker half.
+const LEAF = [["M0 0C.25 -.34 .7 -.38 1 0C.7 .3 .3 .28 0 0Z", 0], ["M0 0C.3 -.04 .7 -.04 1 0C.7 .3 .3 .28 0 0Z", 1]];
+const GREENS = [["#689D23", "#48801E"], ["#578F20", "#48801E"], ["#8DB84A", "#689D23"], ["#A2C364", "#689D23"]];
+
+// Flower palettes: back petals, front petals, centre. White flowers keep a cream back ring so they read on white.
+const FLOWERS = [
+  ["#E0699A", "#F7A8C6", "#F4C12E"],
+  ["#D9442E", "#EE7A5C", "#7A2A16"],
+  ["#5C6FD1", "#97A6EE", "#F4C12E"],
+  ["#E6DCC6", "#FFFDF8", "#E3B23C"],
+  ["#E39A14", "#F4C12E", "#7A4A24"],
+  ["#C85FB8", "#E7A2DC", "#F4C12E"],
+];
+
+// One petal pointing at `ang` (degrees) around (0, 0): an organic teardrop with a little per-petal jitter.
+function petal(ang, len, w, b, seed) {
+  const a = ang * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a), nx = -uy, ny = ux;
+  const L = len * (0.9 + jitter(seed, 0.2)), W = w * (0.9 + jitter(seed + 7, 0.2));
+  const P = (d, s) => `${r2(ux * d + nx * s)} ${r2(uy * d + ny * s)}`;
+  return `M${P(b, -W * .35)}C${P(b + L * .25, -W * 1.1)} ${P(b + L * .95, -W)} ${P(b + L, 0)}C${P(b + L * .95, W)} ${P(b + L * .25, W * 1.1)} ${P(b, W * .35)}Z`;
+}
+
+function flowerShapes(R, palette, seed) {
+  const [back, front, centre] = palette, n = 5 + (seed % 2), turn = jitter(seed, 72);
+  let s = "";
+  for (let k = 0; k < n; k++) s += `<path d="${petal(k * 360 / n + turn, R, R * .42, R * .06, seed * 10 + k)}" fill="${back}"/>`;
+  for (let k = 0; k < n; k++) s += `<path d="${petal(k * 360 / n + turn + 8, R * .58, R * .2, R * .2, seed * 10 + k + 5)}" fill="${front}"/>`;
+  s += `<circle r="${r2(R * .26)}" fill="${centre}"/><circle cx="${r2(-R * .1)}" cy="${r2(-R * .1)}" r="${r2(R * .07)}" fill="#FFF8EC"/>`;
+  return s;
+}
+
+// ---- Measuring the text: where each line sits, and where each letter's ink starts and ends. ----
+
+function lineBoxes(el, base) {
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  const lines = [];
+  for (const b of range.getClientRects()) {
+    const box = { top: b.top - base.top, bottom: b.bottom - base.top, left: b.left - base.left, right: b.right - base.left };
+    const line = lines.find(l => Math.abs((l.top + l.bottom) / 2 - (box.top + box.bottom) / 2) < 8);
+    if (line) Object.assign(line, { left: Math.min(line.left, box.left), right: Math.max(line.right, box.right) });
+    else lines.push(box);
+  }
+  return lines;
+}
+
+// Redraws each word on a canvas at its on-screen position and reads, per pixel column, the top and bottom of the ink.
+function inkEdges(el, base) {
+  const cs = getComputedStyle(el);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.ceil(base.width); canvas.height = Math.ceil(base.height);
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), range = document.createRange();
+  for (let node; (node = walker.nextNode());) {
+    for (const m of node.data.matchAll(/\S+/g)) {
+      range.setStart(node, m.index); range.setEnd(node, m.index + m[0].length);
+      const r = range.getBoundingClientRect();
+      ctx.fillText(m[0], r.left - base.left, r.top - base.top + ctx.measureText(m[0]).fontBoundingBoxAscent);
+    }
+  }
+  const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  return (x, y0, y1) => { // [top, bottom] of the ink in column x between y0 and y1, or null
+    let top = -1, bottom = -1;
+    for (let y = Math.max(0, Math.round(y0)); y < Math.min(canvas.height, y1); y++) {
+      if (data[(y * canvas.width + Math.round(x)) * 4 + 3] > 128) { if (top < 0) top = y; bottom = y; }
+    }
+    return top < 0 ? null : [top, bottom];
+  };
+}
+
+// A smooth wave from x0 to x1 around y, rising and falling every `step` px, with stable organic jitter.
+function wave(x0, x1, y, amp, step, seed, root) {
+  let d = `M${r2(root[0])} ${r2(root[1])}C${r2(root[0] - 8)} ${r2((root[1] + y) / 2)} ${r2(x0 - step / 2)} ${r2(y)} ${r2(x0)} ${r2(y)}`;
+  let x = x0, py = y, up = -1, i = 0;
+  while (x < x1 - 4) {
+    const nx = Math.min(x + step * (0.8 + jitter(seed + i, 0.4)), x1);
+    const ny = y + up * amp * (0.6 + jitter(seed + i + 50, 0.6));
+    d += `C${r2(x + (nx - x) / 2)} ${r2(py)} ${r2(nx - (nx - x) / 2)} ${r2(ny)} ${r2(nx)} ${r2(ny)}`;
+    x = nx; py = ny; up = -up; i++;
+  }
+  return d;
+}
+
+// ---- Placing and animating the pieces. ----
+
+const NS = "http://www.w3.org/2000/svg";
+const GROW = 1.9;   // s for a line to grow across; the tips move at a constant speed
+const START = 0.1;  // s
+
+function addLeaf(parent, x, y, angle, size, seed, delay) {
+  const [light, dark] = GREENS[Math.floor(jitter(seed, GREENS.length))];
+  const place = document.createElementNS(NS, "g");
+  place.setAttribute("transform", `translate(${r2(x)} ${r2(y)}) rotate(${r2(angle)}) scale(${r2(size)})`);
+  place.innerHTML = `<g class="sprout">${LEAF.map(([d, i]) => `<path d="${d}" fill="${i ? dark : light}"/>`).join("")}</g>`;
+  parent.append(place);
+  const g = place.firstElementChild;
+  g.style.transformBox = "fill-box";
+  g.style.transformOrigin = "left center"; // a leaf opens from where it touches its stem
+  if (!reduced) g.style.animation = `bloom 300ms var(--ease-out) ${r2(delay)}s both`;
+}
+
+function addFlower(parent, x, y, R, seed, delay) {
+  const place = document.createElementNS(NS, "g");
+  place.setAttribute("transform", `translate(${r2(x)} ${r2(y)})`);
+  place.innerHTML = `<g class="sprout">${flowerShapes(R, FLOWERS[seed % FLOWERS.length], seed)}</g>`;
+  parent.append(place);
+  const g = place.firstElementChild;
+  g.style.transformBox = "fill-box";
+  g.style.transformOrigin = "center"; // the whole flower opens from its centre
+  if (!reduced) g.style.animation = `bloom 300ms var(--ease-out) ${r2(delay)}s both`;
+}
+
+function grow(headline) {
+  const h1 = headline.querySelector("h1");
+  headline.querySelector(".vines")?.remove();
+  const base = headline.getBoundingClientRect();
+  const lines = lineBoxes(h1, base), ink = inkEdges(h1, base);
+
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("class", "vines");
+  svg.setAttribute("aria-hidden", "true");
+  const stems = document.createElementNS(NS, "g"), leaves = document.createElementNS(NS, "g"), flowers = document.createElementNS(NS, "g");
+  stems.setAttribute("filter", "url(#crayon-vine)");
+  leaves.setAttribute("filter", "url(#crayon-leaf)");
+  flowers.setAttribute("filter", "url(#crayon-leaf)");
+  svg.append(stems, leaves, flowers);
+  headline.append(svg);
+
+  let seed = 1;
+  for (const line of lines) {
+    const tipAtX = x => START + Math.max(0, (x - line.left) / (line.right - line.left)) * GROW; // when the tips pass x
+
+    // Two vines frame the line, leaving a shared root at its left end.
+    const root = [line.left - 12, (line.top + line.bottom) / 2];
+    for (const v of [{ y: line.top + 4, side: -1 }, { y: line.bottom - 2, side: 1 }]) {
+      const path = document.createElementNS(NS, "path");
+      Object.entries({ d: wave(line.left, line.right + 10, v.y, 4.5, 34, seed += 97, root), class: "draw", pathLength: 1,
+        fill: "none", stroke: "#578F20", "stroke-width": 2.4, "stroke-linecap": "round" }).forEach(([k, val]) => path.setAttribute(k, val));
+      stems.append(path);
+      if (!reduced) path.style.animation = `draw ${GROW}s linear ${START}s forwards`;
+      const total = path.getTotalLength();
+      let side = 1;
+      for (let len = 14; len < total - 4; len += 16 + jitter(seed + len, 6)) {
+        const p = path.getPointAtLength(len), q = path.getPointAtLength(len + 1);
+        const tangent = Math.atan2(q.y - p.y, q.x - p.x) * 180 / Math.PI;
+        side = -side;
+        const size = (side === v.side ? 9 : 6) * (0.85 + jitter(seed + len * 3, 0.3));
+        addLeaf(leaves, p.x, p.y, tangent + side * (48 + jitter(len, 18)), size, seed + len * 7, tipAtX(p.x) + 0.03);
+      }
+      for (let len = 40, k = 0; len < total - 10; len += 70 * (0.8 + jitter(seed + k, 0.4)), k++) {
+        const p = path.getPointAtLength(len), R = 6 + jitter(seed + k * 13, 3);
+        addFlower(flowers, p.x, p.y + v.side * R * 0.4, R, seed + k, tipAtX(p.x) + 0.12);
+      }
+    }
+
+    // On the letters: leaves sprout from the tops (and a few from the bottoms) of the ink; flowers sit on the letters.
+    let k = 0;
+    for (let x = line.left + 6; x < line.right - 4; x += 10 + jitter(seed + x, 6), k++) {
+      const edge = ink(x, line.top, line.bottom);
+      if (!edge) continue;
+      const [top, bottom] = edge, t = tipAtX(x);
+      if (k % 4 === 2) {
+        const R = 7 + jitter(seed + x * 3, 4);
+        addFlower(flowers, x, top + R * 0.2, R, Math.floor(jitter(x * 11, 60)), t + 0.15);
+      } else {
+        addLeaf(leaves, x, top + 2, -90 + (k % 2 ? 58 : -58) + jitter(x, 14) - 7, 10 + jitter(seed + x, 4), seed + x, t + 0.05);
+      }
+      if (k % 5 === 0) addLeaf(leaves, x, bottom - 1, 90 + (k % 2 ? 50 : -50), 8 + jitter(x, 3), seed + x * 5, t + 0.08);
+      if (k % 7 === 4) addFlower(flowers, x, bottom - 1, 5 + jitter(x, 3), Math.floor(jitter(x * 17, 60)), t + 0.2);
+    }
+  }
+
+  // The text itself grows in behind the tips.
+  if (reduced) {
+    svg.querySelectorAll(".draw").forEach(el => { el.style.strokeDashoffset = 0; });
+    svg.querySelectorAll(".sprout").forEach(el => { el.style.opacity = 1; });
+    return;
+  }
+  const left = Math.min(...lines.map(l => l.left)), right = Math.max(...lines.map(l => l.right));
+  h1.classList.add("growing");
+  h1.animate([{ "--tip": `${left - 20}px` }, { "--tip": `${right + 20}px` }],
+    { duration: GROW * 1000, delay: START * 1000, easing: "linear", fill: "both" })
+    .finished.then(() => h1.classList.remove("growing"));
+}
+
+const headline = document.querySelector(".headline");
+// Wait for the font, so the letters are measured as they will render.
+const start = () => document.fonts.ready.then(() => grow(headline));
+
+// Grow once, the first time the heading is on screen; the button grows it again (and re-measures).
+new IntersectionObserver((entries, io) => {
+  if (!entries[0].isIntersecting) return;
+  io.disconnect();
+  start();
+}, { threshold: 0.6 }).observe(headline);
+document.querySelector("button").addEventListener("click", start);
+</script>
+</body>
+</html>

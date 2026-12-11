@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hand-drawn SVG example: sunflower timelapse</title>
+<style>
+  :root {
+    --ease-out: cubic-bezier(.22, 1, .36, 1);
+    --ease-in-out: cubic-bezier(.65, 0, .35, 1);
+  }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #fff; font: 400 15px/1.5 system-ui, sans-serif; color: #737373; }
+  .card { display: grid; justify-items: center; gap: 10px; }
+  .plant { position: relative; width: 128px; height: 128px; }
+  .stage { position: absolute; inset: 0; }
+  .stage svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  button { font: inherit; color: #0a0a0a; background: none; border: 1px solid #e5e5e5; border-radius: 8px; padding: 4px 12px; cursor: pointer; }
+
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @keyframes grow { from { stroke-dashoffset: var(--from); } to { stroke-dashoffset: var(--to); } }
+  @keyframes place { from { opacity: 0; transform: translateY(-1.6px) scale(.9); } to { opacity: 1; transform: none; } }
+  @keyframes bloom { 0% { opacity: 0; transform: scale(.1); } 55% { opacity: 1; transform: scale(1.03); } 100% { opacity: 1; transform: scale(1); } }
+  @keyframes fade-in { from { opacity: 0; } }
+  @keyframes fade-out { to { opacity: 0; } }
+</style>
+</head>
+<body>
+
+<!-- A timelapse: the plant grows in rounds (sprout, leaves, bud, flower). Each round is a stage: a complete picture
+     stacked on the one before. A stage repeats what persists and animates only what is new in it. -->
+<div class="card">
+  <div class="plant" aria-hidden="true"></div>
+  <button type="button">Grow again</button>
+</div>
+
+<script>
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const S = 1 / 3; // tempo constant: set to 1 to watch the timelapse slowly
+const jitter = (i, max) => { const v = 43758.5453 * Math.sin(12.9898 * i); return (v - Math.floor(v)) * max; };
+
+function crayonFilter(id, { wobble = 3.5, grain = true, boil = true } = {}) {
+  const boilAnim = boil ? `<animate attributeName="seed" values="2;6;11" dur="1.1s" calcMode="discrete" repeatCount="indefinite"/>` : "";
+  const paint = grain
+    ? `<feTurbulence type="fractalNoise" baseFrequency="0.95 0.32" numOctaves="2" seed="13" result="tooth"/>
+       <feColorMatrix in="tooth" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3.2 2.2" result="toothA"/>
+       <feComposite in="wobbly" in2="toothA" operator="in" result="grainy"/>
+       <feComponentTransfer in="wobbly" result="under"><feFuncA type="linear" slope="0.72"/></feComponentTransfer>
+       <feMerge result="painted"><feMergeNode in="under"/><feMergeNode in="grainy"/></feMerge>`
+    : `<feMerge result="painted"><feMergeNode in="wobbly"/></feMerge>`;
+  return `<filter id="${id}" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="2" result="wob">${boilAnim}</feTurbulence>
+    <feDisplacementMap in="SourceGraphic" in2="wob" scale="${wobble}" xChannelSelector="R" yChannelSelector="G" result="wobbly"/>
+    ${paint}
+    <feTurbulence type="fractalNoise" baseFrequency="0.014" numOctaves="3" seed="5" result="mottle"/>
+    <feColorMatrix in="mottle" type="matrix" values="0.4 0 0 0 0.72  0.4 0 0 0 0.72  0.4 0 0 0 0.72  0 0 0 0 1" result="tone"/>
+    <feBlend in="painted" in2="tone" mode="multiply" result="toned"/>
+    <feComposite in="toned" in2="painted" operator="in"/>
+  </filter>`;
+}
+
+document.body.insertAdjacentHTML("beforeend", `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  ${crayonFilter("crayon-art", { boil: !reduced })}
+  ${crayonFilter("crayon-line", { wobble: 1.6, grain: false, boil: !reduced })}
+</defs></svg>`);
+
+// ---- The art, on an 80x80 grid. Parts are shared between stages; paint order is depth order. ----
+
+const POT = `
+  <path d="M28.4 57.4C31 55.6 36 55 40 55C44 55 49 55.6 51.6 57.4Z" fill="#4A2C17"/>
+  <path d="M28.4 62L51.6 62C51 67.6 50 72.4 48.8 75.6C48.6 76.4 47.8 76.8 46.8 76.8L33.2 76.8C32.2 76.8 31.4 76.4 31.2 75.6C30 72.4 29 67.6 28.4 62Z" fill="#C65D36"/>
+  <path d="M45.4 63L51.6 63C51 67.8 50 72.4 48.8 75.6C48.6 76.4 47.8 76.8 46.8 76.8L44.6 76.8C45.6 72.6 45.8 67.6 45.4 63Z" fill="#A8482A"/>
+  <path d="M31 64.4C31.4 67.6 32 70.4 32.8 72.8C33 73.4 33.8 73.2 33.7 72.6C33.2 70 32.8 67.2 32.6 64.4C32.6 63.8 31 63.8 31 64.4Z" fill="#EFA27A"/>
+  <path d="M26.2 58.4C26.2 57.4 27 56.8 28 56.8L52 56.8C53 56.8 53.8 57.4 53.8 58.4L53.6 61.6C53.6 62.4 52.9 63 52 63L28 63C27.1 63 26.4 62.4 26.4 61.6Z" fill="#DE7B4E"/>
+  <path d="M48.6 56.8L52 56.8C53 56.8 53.8 57.4 53.8 58.4L53.6 61.6C53.6 62.4 52.9 63 52 63L48.8 63C49.2 61 49.2 58.8 48.6 56.8Z" fill="#C65D36"/>
+  <circle cx="29.4" cy="59" r=".7" fill="#FFF8EC"/>`;
+
+// One stem for every stage; each stage reveals more of it (fraction of its length).
+const STEM = `M40 56C39.2 47 41.6 40 40.6 31C40 26 40.4 22 40.4 20`;
+const STEM_SHOWN = [0.25, 0.5, 1, 1];
+
+// Leaves unfurl from where they join the stem: data-origin is that point.
+const SEED_LEAVES = `<g data-origin="40.2 47.2">
+  <path d="M40.1 47.4C37.6 44.4 33.2 43.8 31.2 45.6C32.6 48.6 37 49.4 40.1 47.4Z" fill="#8DB84A"/>
+  <path d="M40.3 47C42.6 43.8 47 42.8 49.2 44.4C48 47.4 43.6 48.6 40.3 47Z" fill="#A2C364"/></g>`;
+const LOW_LEAVES = `<g data-origin="40.5 41.4">
+  <path d="M40.3 41.8C36 37.6 28.6 36.2 23.6 38.8C26.8 43.8 34.6 45.2 40.3 41.8Z" fill="#578F20"/>
+  <path d="M40.3 41.8C35.4 39.8 29.4 39 23.6 38.8C26.8 43.8 34.6 45.2 40.3 41.8Z" fill="#48801E"/>
+  <path d="M40.8 40.8C44.8 36 52.2 33.8 57.4 35.8C54.8 41.2 47.2 43.4 40.8 40.8Z" fill="#578F20"/>
+  <path d="M40.8 40.8C46 38.4 51.6 36.8 57.4 35.8C54.8 41.2 47.2 43.4 40.8 40.8Z" fill="#48801E"/>
+  <circle cx="30.4" cy="38.9" r=".6" fill="#B6CE8A"/></g>`;
+const HIGH_LEAVES = `<g data-origin="40.8 34.8">
+  <path d="M40.6 35.4C37.2 32 31.4 31 27.6 33C30 37 36 38 40.6 35.4Z" fill="#689D23"/>
+  <path d="M40.6 35.4C36.8 34 32 33.4 27.6 33C30 37 36 38 40.6 35.4Z" fill="#578F20"/>
+  <path d="M41 34.2C44 30.6 49.6 29.2 53.4 30.6C51.4 34.6 45.8 36.2 41 34.2Z" fill="#689D23"/>
+  <path d="M41 34.2C44.8 32.4 49.2 31.2 53.4 30.6C51.4 34.6 45.8 36.2 41 34.2Z" fill="#578F20"/></g>`;
+const BUD = `<g data-origin="40.4 22.6">
+  <path d="M40.4 23C37 23 35.8 19.8 36.6 16.6C37.4 13.6 39.2 11.6 40.4 11.4C41.6 11.6 43.4 13.6 44.2 16.6C45 19.8 43.8 23 40.4 23Z" fill="#689D23"/>
+  <path d="M38.8 13.4C39.4 12.2 40 11.6 40.4 11.4C40.8 11.6 41.4 12.2 42 13.4C41.2 13 39.6 13 38.8 13.4Z" fill="#F4C12E"/>
+  <ellipse cx="38.6" cy="17" rx=".7" ry="2" fill="#A2C364"/>
+  <path d="M40.4 22.6C36 22.4 33.6 18.6 35 14.6C37.2 16 39.4 18.4 40.4 22.6Z" fill="#578F20"/>
+  <path d="M40.4 22.6C44.8 22.4 47 18.4 45.6 14.4C43.4 16 41.4 18.4 40.4 22.6Z" fill="#48801E"/></g>`;
+// The flower opens from its centre in rings: back petals and seed disc together, then front petals, then highlights.
+// data-ring is the timing order; paint order stays depth order.
+const FLOWER = `
+  <g data-origin="40.4 20" data-ring="0">
+    <path d="M44.91 20.18C48.30 19.72 52.02 21.52 53.38 23.41C51.36 24.65 46.64 24.18 44.39 22.10Z" fill="#E39A14"/>
+    <path d="M44.25 22.37C47.39 23.53 49.58 26.87 49.86 29.05C47.31 29.39 43.54 26.77 42.77 23.85Z" fill="#E39A14"/>
+    <path d="M42.64 23.95C44.91 26.56 45.09 30.64 43.96 32.77C41.58 31.76 39.53 27.54 40.44 24.55Z" fill="#E39A14"/>
+    <path d="M40.56 24.60C41.52 27.93 39.53 31.34 37.07 32.43C35.30 30.38 35.43 25.85 37.96 23.90Z" fill="#E39A14"/>
+    <path d="M38.17 24.00C37.37 27.16 34.13 29.02 31.90 29.06C31.17 26.29 33.43 22.65 36.40 22.23Z" fill="#E39A14"/>
+    <path d="M36.43 22.19C33.99 24.36 30.15 24.51 28.17 23.56C29.08 21.15 33.05 19.21 35.87 20.08Z" fill="#E39A14"/>
+    <path d="M35.85 19.96C32.56 20.65 29.05 18.80 27.83 16.70C29.84 15.20 34.38 15.50 36.45 17.76Z" fill="#E39A14"/>
+    <path d="M36.54 17.64C33.61 16.71 31.71 13.64 32.05 11.10C34.02 11.11 37.47 13.40 38.04 16.14Z" fill="#E39A14"/>
+    <path d="M38.10 16.06C35.83 13.75 35.79 10.00 37.35 7.92C39.48 8.85 41.46 12.66 40.42 15.44Z" fill="#E39A14"/>
+    <path d="M40.24 15.40C39.28 12.07 41.27 8.66 43.57 7.52C45.50 9.62 45.37 14.14 42.84 16.10Z" fill="#E39A14"/>
+    <path d="M42.58 15.95C43.65 12.39 47.36 10.13 50.09 10.21C50.51 13.01 47.78 17.18 44.45 17.82Z" fill="#E39A14"/>
+    <path d="M44.35 17.74C46.98 15.44 51.11 15.26 53.24 16.31C52.24 18.83 47.98 20.90 44.95 19.98Z" fill="#E39A14"/>
+  </g>
+  <g data-origin="40.4 20" data-ring="1">
+    <path d="M44.74 18.69C47.37 17.10 50.90 17.76 52.53 19.14C51.24 21.24 47.26 22.30 44.85 20.85Z" fill="#F4C12E"/>
+    <path d="M44.62 21.56C47.75 22.06 50.50 24.69 51.02 26.96C48.99 27.36 44.96 25.66 43.60 23.17Z" fill="#F4C12E"/>
+    <path d="M43.57 23.20C46.04 24.74 47.26 27.98 46.64 30.17C44.78 29.75 42.06 26.85 41.98 24.21Z" fill="#F4C12E"/>
+    <path d="M41.38 24.41C42.71 26.91 41.91 30.13 40.50 31.55C38.66 30.25 37.89 26.53 39.36 24.39Z" fill="#F4C12E"/>
+    <path d="M39.07 24.30C38.82 27.33 36.44 30.08 34.38 30.74C33.71 28.73 35.08 24.79 37.43 23.38Z" fill="#F4C12E"/>
+    <path d="M37.20 23.25C35.56 26.05 31.96 27.08 29.77 26.54C29.88 23.84 33.04 20.92 36.00 21.19Z" fill="#F4C12E"/>
+    <path d="M35.99 21.04C33.43 22.47 30.18 21.58 28.74 20.15C30.08 18.03 33.86 17.23 36.01 18.84Z" fill="#F4C12E"/>
+    <path d="M36.02 18.86C33.01 18.84 30.37 16.51 29.71 14.50C31.81 13.46 35.70 14.60 37.01 17.01Z" fill="#F4C12E"/>
+    <path d="M37.09 16.86C34.44 15.58 33.62 12.38 34.25 10.37C36.90 10.25 39.59 12.89 39.17 15.60Z" fill="#F4C12E"/>
+    <path d="M39.35 15.60C37.93 13.15 38.78 10.01 40.70 8.62C42.23 9.88 43.04 13.52 41.49 15.60Z" fill="#F4C12E"/>
+    <path d="M41.96 15.77C42.24 12.92 44.66 10.58 46.77 10.21C47.40 12.17 45.99 15.77 43.61 16.83Z" fill="#F4C12E"/>
+    <path d="M43.81 17.04C45.33 14.70 48.47 13.91 50.41 14.57C50.13 16.72 47.29 19.12 44.76 18.82Z" fill="#F4C12E"/>
+  </g>
+  <g data-origin="40.4 20" data-ring="2">
+    <path d="M44.77 19.37C46.17 18.76 48.01 18.97 48.84 19.17C48.16 20.26 46.07 20.69 44.82 20.17Z" fill="#FCE08A"/>
+    <path d="M43.14 23.47C44.59 24.66 45.54 26.77 45.81 27.81C44.42 27.61 42.71 25.56 42.41 23.94Z" fill="#FCE08A"/>
+    <path d="M38.68 24.08C38.59 25.61 37.39 26.97 36.51 27.38C35.95 26.25 36.61 24.28 37.82 23.60Z" fill="#FCE08A"/>
+    <path d="M36.00 20.27C34.33 20.68 32.19 20.40 31.24 20.02C32.11 19.35 34.58 19.13 36.00 19.62Z" fill="#FCE08A"/>
+    <path d="M37.68 16.50C36.28 15.54 35.60 13.62 35.86 12.44C37.02 12.67 38.56 14.43 38.59 15.96Z" fill="#FCE08A"/>
+    <path d="M42.31 16.00C42.51 14.30 43.95 12.88 44.85 12.41C45.53 13.79 44.66 15.94 43.26 16.61Z" fill="#FCE08A"/>
+  </g>
+  <g data-origin="40.4 20" data-ring="0">
+    <path d="M40.4 14.8C43.6 14.8 45.8 17 45.8 20.1C45.8 23.2 43.4 25.4 40.3 25.3C37.2 25.2 35 23 35.1 19.9C35.2 16.9 37.4 14.8 40.4 14.8Z" fill="#5A3418"/>
+    <path d="M40.5 16.6C42.6 16.6 44 18 44 20C44 22.1 42.4 23.6 40.4 23.5C38.3 23.4 36.9 22 37 19.9C37.1 17.9 38.5 16.6 40.5 16.6Z" fill="#7A4A24"/>
+    <circle cx="41.8" cy="21.4" r=".45" fill="#3A1F0D"/>
+    <circle cx="39.4" cy="22" r=".45" fill="#3A1F0D"/>
+    <circle cx="42.4" cy="18.8" r=".4" fill="#3A1F0D"/>
+    <circle cx="38.6" cy="18" r=".6" fill="#FFF8EC"/>
+    <circle cx="39.7" cy="17.3" r=".35" fill="#FFF8EC"/>
+  </g>`;
+
+// What each stage draws, and which of its parts are new in it (data-new).
+const STAGES = [
+  { parts: [POT, SEED_LEAVES], fresh: [0, 1] },
+  { parts: [POT, SEED_LEAVES, LOW_LEAVES], fresh: [2] },
+  { parts: [POT, SEED_LEAVES, LOW_LEAVES, HIGH_LEAVES, BUD], fresh: [3, 4] },
+  { parts: [POT, SEED_LEAVES, LOW_LEAVES, HIGH_LEAVES, FLOWER], fresh: [4] },
+];
+const E = [0, 3, 4.9, 6.8].map(v => v * S); // stage starts (s)
+
+function stageMarkup(k) {
+  const { parts, fresh } = STAGES[k];
+  const shown = STEM_SHOWN[k];
+  return `<svg viewBox="0 0 80 80">
+    <g filter="url(#crayon-line)">
+      <path class="stem" pathLength="1" d="${STEM}" fill="none" stroke="#578F20" stroke-width="2.2" stroke-linecap="round"
+        style="stroke-dasharray:1 2; stroke-dashoffset:${1 - shown}"/>
+    </g>
+    <g filter="url(#crayon-art)">
+      ${parts.map((p, i) => fresh.includes(i) ? `<g data-new>${p}</g>` : p).join("")}
+    </g>
+  </svg>`;
+}
+
+function bloomGroup(g, delay, dur = 0.7 * S) {
+  for (const el of g.querySelectorAll("path, circle, ellipse")) {
+    el.style.transformBox = "view-box";
+    el.style.transformOrigin = g.dataset.origin.split(" ").map(v => v + "px").join(" ");
+    el.style.animation = `bloom ${dur}s var(--ease-out) ${delay}s both`;
+  }
+}
+
+function animateStage(div, k) {
+  const svg = div.firstElementChild;
+  const start = E[k];
+  // The stage itself: fade in over the previous one, then fade out once the next one covers it.
+  div.style.animation = [
+    k > 0 && `fade-in ${0.6 * S}s ease ${start}s both`,
+    k < E.length - 1 && `fade-out ${0.35 * S}s ease ${E[k + 1] + 1.75 * S}s forwards`,
+  ].filter(Boolean).join(", ") || "none";
+
+  // The stem grows on from where the previous stage left it.
+  const stem = svg.querySelector(".stem");
+  const from = 1 - (k ? STEM_SHOWN[k - 1] : 0), to = 1 - STEM_SHOWN[k];
+  if (from !== to) {
+    stem.style.setProperty("--from", from);
+    stem.style.setProperty("--to", to);
+    stem.style.animation = `grow 300ms var(--ease-out) ${start + (k ? 0 : 0.45)}s both`;
+  }
+
+  if (k === 0) {
+    // Round 0: the pot builds up in paint order, the sprout grows, the seed leaves open.
+    const pieces = [...svg.querySelectorAll("[data-new]:first-of-type > *")];
+    pieces.forEach((el, i) => {
+      el.style.transformBox = "fill-box";
+      el.style.transformOrigin = "center";
+      el.style.animation = `place ${0.55 * S}s var(--ease-out) ${0.1 + i / pieces.length * 0.733 + jitter(i, 0.06)}s both`;
+    });
+    bloomGroup(svg.querySelector("[data-new] [data-origin]"), 0.75);
+    return;
+  }
+  // Later rounds: new leaves open just behind the stem's tip; the flower opens ring by ring.
+  svg.querySelectorAll("[data-new] [data-origin]").forEach((g, i) => {
+    const ring = g.dataset.ring;
+    const delay = ring !== undefined ? start + 0.083 + ring * 0.07 : start + 0.15 + i * 0.12 + jitter(k * 10 + i, 0.05);
+    bloomGroup(g, delay, ring !== undefined ? 0.233 : 0.7 * S);
+  });
+}
+
+const plant = document.querySelector(".plant");
+function grow() {
+  plant.replaceChildren();
+  const ks = reduced ? [STAGES.length - 1] : STAGES.map((_, k) => k);
+  for (const k of ks) {
+    const div = document.createElement("div");
+    div.className = "stage";
+    div.style.zIndex = k;
+    div.innerHTML = stageMarkup(k);
+    plant.append(div);
+    if (!reduced) animateStage(div, k);
+  }
+}
+
+// Play once when the plant is on screen; the button replays it from a fresh start.
+new IntersectionObserver((entries, io) => {
+  if (!entries[0].isIntersecting) return;
+  io.disconnect();
+  grow();
+}, { threshold: 0.6 }).observe(plant);
+document.querySelector("button").addEventListener("click", grow);
+</script>
+</body>
+</html>
