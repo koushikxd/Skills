@@ -1,6 +1,7 @@
 ---
 name: draw-crayon
 description: Hand-drawn SVG illustrations and lettering that look made with crayon and move like a sketchbook. Use when asked to draw a hand-drawn, crayon, sketchy or doodle-style SVG (a butterfly, a plant, an icon), to make headings or words look handwritten or write themselves in, or to add a hover reveal where an illustration sketches or grows into place.
+disable-model-invocation: true
 ---
 
 # Hand-drawn SVG
