@@ -31,6 +31,7 @@ npx skills add koushikxd/skills --skill deep-research
 | [`create-verification-skill`](skills/create-verification-skill/SKILL.md) | Generate a project-local `verify-<app>` skill in `.agents/skills/` (symlinked into `.claude/skills/`) that launches the app, drives it like a user, and captures evidence. Invoke by hand with `/create-verification-skill`. |
 | [`maintain-verification-skill`](skills/maintain-verification-skill/SKILL.md) | Periodic pass that keeps a verification skill and its feature map honest: source readers per feature, one live run of every feature, at most one PR of proven fixes. Invoke by hand with `/maintain-verification-skill`. |
 | [`draw-crayon`](skills/draw-crayon/SKILL.md) | Hand-drawn SVG illustrations and lettering with a crayon filter and sketchbook motion: strokes that draw themselves on, pieces that build up in a sweep, blooms, and line boil. Includes five framework-free examples: hover reveal, animated text, empty state, timelapse and mini icon. Invoke by hand with `/draw-crayon`. |
+| [`audit-codebase`](skills/audit-codebase/SKILL.md) | Read-only audit that finds what to simplify, delete, or speed up in a codebase, tries to disprove every finding before reporting it, and writes hand-off briefs for the ones you pick. Invoke by hand with `/audit-codebase`. |
 
 ## Adding more skills
 
